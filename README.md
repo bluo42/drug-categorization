@@ -1,11 +1,6 @@
 # Product Categorization Tool
 
-This tool uses the OpenAI API to automatically categorize products from `suspected_products.csv` into categories defined in `categories.csv`.
-
-**Features**:
-- 🚀 **Parallel Batch Processing**: Process multiple batches concurrently for faster results
-- 📊 **Multi-Model Support**: Compare categorization results across different models
-- ⚡ **Efficient Processing**: Smart batching with concurrent API calls
+This tool uses various LLM API to automatically categorize products from `suspected_products.csv` into categories defined in `categories.csv`.
 
 ## Project Structure
 
@@ -85,8 +80,6 @@ ModelConfig(
 ),
 ```
 
-Models run sequentially, but **batches within each model run in parallel**.
-
 ### Other Settings
 
 - `BATCH_SIZE`: Number of products per API call (default: 20)
@@ -103,48 +96,22 @@ Example columns with two models configured:
 - `Category_gpt_5_1`
 - `Category_gpt_4o`
 
-## How It Works
+### Prompt used 
+```
+prompt = f"""You are a product categorization expert. Your task is to categorize cosmetic and personal care products into one of the following first-level categories:
 
-### Multi-Model Processing with Parallel Batches
+FIRST-LEVEL CATEGORIES (these are your ONLY valid output options):
+{chr(10).join([f'- {cat}' for cat in first_level_categories])}
 
-1. **Load Data**: Categories and products are loaded from CSV files
-2. **Model Execution**: Models run sequentially, one at a time
-   - For each model:
-     - Products are split into batches of size `BATCH_SIZE`
-     - **Multiple batches run in parallel** (up to `MAX_BATCH_WORKERS` at once)
-     - This significantly speeds up processing for large datasets
-   - Thread-safe logging ensures readable output
-   - Results are stored separately for each model
-3. **Combine Results**: All model results are merged into a single CSV with multiple category columns
-4. **Statistics**: Shows category distribution for each model
+FULL CATEGORY TREE (for context - subcategories help you understand each category better):
+{category_tree}
 
-### Prompt Strategy
+INSTRUCTIONS:
+1. Read each product name carefully
+2. Determine which first-level category best matches the product.
+3. Return ONLY the first-level category name and nothing else.
+4. If uncertain, use your best judgment based on the product name and description
+5. If a product clearly doesn't fit any category, use "Other preparations"
 
-Each model receives a comprehensive prompt that:
-1. Lists all first-level categories as valid output options
-2. Includes the full category tree for context (subcategories help understanding)
-3. Instructs the model to return only first-level categories
-4. Uses JSON response format for structured, parseable output
-5. Processes products in batches for efficiency
-
-### Parallelization Benefits
-
-- **Speed**: Multiple batches process concurrently, dramatically reducing total time
-- **Efficiency**: Better utilization of API rate limits with concurrent requests
-- **Scalability**: Handle large datasets efficiently (10k+ products)
-- **Control**: Adjust `MAX_BATCH_WORKERS` based on your API rate limits
-
-#### Performance Example
-
-For 1000 products with `BATCH_SIZE=20` (50 batches):
-- **Sequential**: 50 batches × 2 seconds = ~100 seconds
-- **Parallel (10 workers)**: 5 rounds × 2 seconds = ~10 seconds
-- **Speedup**: ~10x faster!
-
-### Comparing Results
-
-The multi-column output allows you to:
-- Compare categorizations across different models
-- Identify model consensus and disagreements
-- Evaluate which model performs best for your use case
-- Find products where categorization is uncertain (models disagree)
+IMPORTANT: Your response must be a valid JSON object with product names as keys and first-level categories as values."""
+```
